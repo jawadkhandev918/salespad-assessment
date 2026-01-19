@@ -62,6 +62,14 @@ class MessageService {
   }
 
   updateStatus(id: string, status: Message['status']): Message | undefined {
+    const existingMessage = messageRepository.findById(id);
+    if (!existingMessage) return undefined;
+
+    // prevents infinite loops by not emitting the event if the status is the same
+    if (existingMessage.status === status) {
+      return existingMessage;
+    }
+
     const message = messageRepository.update(id, { status, sentAt: new Date() });
     if (message) {
       const eventType = status === 'sent' ? 'message.sent' : 'message.failed';
